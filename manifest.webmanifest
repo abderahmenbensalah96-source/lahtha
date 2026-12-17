@@ -1,0 +1,20 @@
+{
+  "name": "لحظة — آلة الإيقاع",
+  "short_name": "لحظة",
+  "description": "اصنع إيقاعك، شاركه، واستمع إليه في أي مكان.",
+  "lang": "ar",
+  "dir": "rtl",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#111210",
+  "theme_color": "#111210",
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

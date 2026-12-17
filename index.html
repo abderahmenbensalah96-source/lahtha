@@ -1,0 +1,1120 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#111210">
+  <meta name="description" content="لحظة — آلة إيقاع مجانية تعمل في المتصفح. اصنع إيقاعك وشاركه أو نزّله كملف WAV.">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="لحظة — آلة الإيقاع">
+  <meta property="og:description" content="اصنع إيقاعك وشاركه، مجانًا ومباشرة في المتصفح.">
+  <meta name="twitter:card" content="summary">
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" href="./icon.svg" type="image/svg+xml">
+  <title>لحظة — آلة الإيقاع</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #111210;
+      --panel: #191a17;
+      --panel-raised: #20211d;
+      --line: #30312c;
+      --muted: #898a7f;
+      --text: #f1f0e8;
+      --lime: #d3f36b;
+      --orange: #fb7953;
+      --mono: ui-monospace, SFMono-Regular, Menlo, monospace;
+      --sans: system-ui, -apple-system, "Segoe UI", sans-serif;
+      --display: system-ui, -apple-system, "Segoe UI", sans-serif;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-width: 320px;
+      min-height: 100vh;
+      background:
+        radial-gradient(ellipse at 50% -25%, rgba(211, 243, 107, .075), transparent 47%),
+        var(--bg);
+      color: var(--text);
+      font-family: var(--sans);
+    }
+
+    button, input { font: inherit; }
+    button { color: inherit; }
+    button:focus-visible, input:focus-visible {
+      outline: 2px solid var(--lime);
+      outline-offset: 3px;
+    }
+
+    .shell { max-width: 1140px; margin: 0 auto; padding: 0 34px 52px; }
+    .topbar {
+      height: 74px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1px solid rgba(255,255,255,.09);
+    }
+    .brand { display: flex; align-items: center; gap: 11px; font: 700 18px var(--display); letter-spacing: -.06em; }
+    .brand-mark { width: 26px; height: 26px; display: grid; place-items: center; border-radius: 8px; background: var(--lime); color: #14150f; }
+    .brand-mark svg { width: 15px; height: 15px; }
+    .top-meta { display: flex; align-items: center; gap: 23px; color: var(--muted); font: 11px var(--mono); letter-spacing: .08em; text-transform: uppercase; }
+    .live-label { display: inline-flex; align-items: center; gap: 8px; }
+    .live-dot { width: 7px; height: 7px; background: var(--lime); border-radius: 50%; box-shadow: 0 0 12px rgba(211,243,107,.55); }
+
+    .intro { display: flex; justify-content: space-between; align-items: end; padding: 48px 0 31px; }
+    .eyebrow { color: var(--lime); font: 11px var(--mono); letter-spacing: .14em; text-transform: uppercase; }
+    h1 { margin: 10px 0 8px; font: 600 clamp(34px, 5vw, 52px)/1.04 var(--display); letter-spacing: -.055em; }
+    .intro p { color: #9c9d92; margin: 0; font-size: 14px; }
+    .version { color: #717268; font: 11px var(--mono); text-align: right; line-height: 1.8; }
+    .version strong { color: #c5c6b9; display: block; font-weight: 400; }
+
+    .machine {
+      overflow: hidden;
+      border: 1px solid #383932;
+      border-radius: 15px;
+      background: linear-gradient(145deg, #1d1e1a, #171815 70%);
+      box-shadow: 0 24px 80px rgba(0,0,0,.24);
+    }
+    .transport {
+      display: flex;
+      align-items: center;
+      gap: 24px;
+      min-height: 94px;
+      padding: 19px 24px;
+      border-bottom: 1px solid var(--line);
+    }
+    .play-button {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 52px;
+      height: 52px;
+      flex: 0 0 52px;
+      border: 0;
+      border-radius: 50%;
+      background: var(--lime);
+      color: #15170f;
+      cursor: pointer;
+      transition: transform .15s, box-shadow .15s;
+      box-shadow: 0 0 0 5px rgba(211,243,107,.08);
+    }
+    .play-button:hover { transform: scale(1.05); box-shadow: 0 0 0 8px rgba(211,243,107,.08); }
+    .play-button svg { width: 19px; height: 19px; }
+    .transport-label { min-width: 76px; }
+    .transport-label span { display: block; color: var(--muted); font: 10px var(--mono); letter-spacing: .12em; text-transform: uppercase; }
+    .transport-label strong { display: block; margin-top: 5px; font: 500 14px var(--display); }
+    .divider { width: 1px; align-self: stretch; background: var(--line); }
+    .tempo-control { width: 207px; }
+    .control-heading { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 8px; color: var(--muted); font: 10px var(--mono); letter-spacing: .1em; text-transform: uppercase; }
+    .tempo-readout { color: var(--text); font: 500 16px var(--display); letter-spacing: 0; }
+    .tempo-readout small { color: var(--muted); font: 10px var(--mono); }
+    input[type="range"] {
+      display: block;
+      width: 100%;
+      height: 4px;
+      margin: 0;
+      appearance: none;
+      border-radius: 4px;
+      background: linear-gradient(to right, var(--lime) 0%, var(--lime) var(--range-progress, 38%), #45463f var(--range-progress, 38%), #45463f 100%);
+      cursor: pointer;
+    }
+    input[type="range"]::-webkit-slider-thumb { width: 12px; height: 12px; appearance: none; border: 2px solid var(--lime); border-radius: 50%; background: #191a17; }
+    input[type="range"]::-moz-range-thumb { width: 10px; height: 10px; border: 2px solid var(--lime); border-radius: 50%; background: #191a17; }
+    .swing-control { width: 138px; }
+    .transport-spacer { flex: 1; }
+    .action-button, .preset-button {
+      border: 1px solid #41423b;
+      background: transparent;
+      cursor: pointer;
+      transition: background .15s, border-color .15s, color .15s;
+    }
+    .action-button { display: flex; align-items: center; gap: 8px; padding: 10px 13px; border-radius: 7px; color: #d4d4ca; font: 11px var(--mono); }
+    .action-button:hover { border-color: #727369; background: rgba(255,255,255,.04); }
+    .action-button svg { width: 13px; height: 13px; color: var(--muted); }
+
+    .preset-row { display: flex; align-items: center; gap: 9px; padding: 17px 24px; border-bottom: 1px solid var(--line); }
+    .section-label { margin-right: 7px; color: var(--muted); font: 10px var(--mono); letter-spacing: .11em; text-transform: uppercase; }
+    .preset-button { padding: 7px 12px; border-radius: 5px; color: #a7a89d; font: 11px var(--mono); }
+    .preset-button:hover, .preset-button.active { border-color: var(--lime); color: var(--lime); background: rgba(211,243,107,.07); }
+    .preset-hint { margin-left: auto; color: #727369; font: 10px var(--mono); }
+
+    .sequencer { padding: 22px 24px 20px; }
+    .grid-header, .track { display: grid; grid-template-columns: 154px minmax(0, 1fr); column-gap: 18px; }
+    .grid-header { align-items: end; padding-bottom: 12px; }
+    .step-markers { display: grid; grid-template-columns: repeat(16, minmax(0,1fr)); gap: 7px; }
+    .step-markers span { color: #717268; font: 10px var(--mono); text-align: center; }
+    .step-markers span:nth-child(4n + 1) { color: #b7b8ab; }
+    .tracks { display: flex; flex-direction: column; gap: 8px; }
+    .track { align-items: center; min-height: 63px; }
+    .track-info { display: flex; align-items: center; gap: 11px; min-width: 0; }
+    .instrument-icon { width: 34px; height: 34px; display: grid; place-items: center; flex: 0 0 34px; border-radius: 8px; background: #292a25; color: var(--track-color); }
+    .instrument-icon svg { width: 17px; height: 17px; }
+    .instrument-name { min-width: 0; }
+    .instrument-name strong { display: block; overflow: hidden; color: #eeeee5; font: 500 12px var(--display); text-overflow: ellipsis; white-space: nowrap; }
+    .instrument-name span { display: block; margin-top: 4px; color: #818278; font: 9px var(--mono); letter-spacing: .03em; text-transform: uppercase; }
+    .steps { display: grid; grid-template-columns: repeat(16, minmax(0,1fr)); gap: 7px; }
+    .step {
+      position: relative;
+      height: 40px;
+      padding: 0;
+      border: 1px solid #363731;
+      border-radius: 5px;
+      background: #252621;
+      cursor: pointer;
+      transition: background .1s, border-color .1s, transform .1s, box-shadow .1s;
+    }
+    .step:nth-child(4n + 1) { border-color: #4a4b43; }
+    .step:hover { border-color: var(--track-color); transform: translateY(-1px); }
+    .step.active { border-color: var(--track-color); background: color-mix(in srgb, var(--track-color) 85%, #24251f); box-shadow: 0 3px 12px color-mix(in srgb, var(--track-color) 13%, transparent); }
+    .step.active::after { position: absolute; top: 50%; left: 50%; width: 5px; height: 5px; border: 1px solid rgba(15,16,13,.4); border-radius: 50%; background: rgba(15,16,13,.55); content: ""; transform: translate(-50%,-50%); }
+    .step.playing { outline: 2px solid #f4f3e8; outline-offset: 2px; z-index: 1; }
+    .track[data-track="kick"] { --track-color: #d3f36b; }
+    .track[data-track="snare"] { --track-color: #fb7953; }
+    .track[data-track="clap"] { --track-color: #d39af8; }
+    .track[data-track="hat"] { --track-color: #78c9ee; }
+    .sequencer-foot { display: flex; justify-content: space-between; margin: 19px 0 0 172px; color: #717268; font: 10px var(--mono); }
+    .sequencer-foot strong { color: #a3a499; font-weight: 400; }
+
+    .bottom-row { display: flex; justify-content: space-between; align-items: center; padding: 16px 24px; border-top: 1px solid var(--line); color: #77786f; font: 10px var(--mono); }
+    .key-hint kbd { padding: 3px 6px; border: 1px solid #42433c; border-radius: 4px; color: #c5c6bb; font: 10px var(--mono); }
+    .sound-note { display: flex; align-items: center; gap: 7px; }
+    .sound-note svg { width: 13px; height: 13px; color: var(--lime); }
+    .footer { display: flex; justify-content: space-between; margin-top: 19px; color: #66675e; font: 10px var(--mono); letter-spacing: .04em; }
+    .utility-row { display: flex; align-items: center; gap: 8px; padding: 14px 24px; border-bottom: 1px solid var(--line); }
+    .utility-row .action-button { white-space: nowrap; }
+    .master-volume { display: flex; align-items: center; gap: 9px; min-width: 128px; margin-right: auto; color: var(--muted); font: 10px var(--mono); }
+    .master-volume input { width: 75px !important; }
+    .master-volume b { color: var(--text); font-weight: 400; }
+    .saved-select { min-width: 130px; max-width: 190px; padding: 9px 10px; border: 1px solid #41423b; border-radius: 7px; background: #20211d; color: #c9cabe; font: 11px var(--mono); }
+    .language-button { border: 1px solid #41423b; border-radius: 6px; padding: 7px 10px; background: transparent; color: #d4d4ca; font: 11px var(--mono); cursor: pointer; }
+    .language-button:hover { border-color: var(--lime); color: var(--lime); }
+    .status-message { min-height: 17px; color: var(--lime); font: 10px var(--mono); }
+    dialog {
+      width: min(460px, calc(100vw - 32px));
+      max-height: min(80vh, 620px);
+      padding: 0;
+      border: 1px solid #45463f;
+      border-radius: 12px;
+      background: #191a17;
+      color: var(--text);
+      box-shadow: 0 24px 80px rgba(0,0,0,.55);
+    }
+    dialog::backdrop { background: rgba(0,0,0,.72); backdrop-filter: blur(4px); }
+    .dialog-content { padding: 22px; }
+    .dialog-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 18px; }
+    .dialog-header h2 { margin: 0; font: 600 20px var(--display); }
+    .dialog-close { border: 0; background: transparent; color: var(--muted); font-size: 22px; cursor: pointer; }
+    .save-form { display: flex; gap: 8px; margin-bottom: 18px; }
+    .save-form input { min-width: 0; flex: 1; padding: 10px 12px; border: 1px solid #41423b; border-radius: 6px; background: #20211d; color: var(--text); }
+    .save-form button, .groove-load { padding: 9px 12px; border: 1px solid var(--lime); border-radius: 6px; background: rgba(211,243,107,.08); color: var(--lime); cursor: pointer; }
+    .groove-list { display: grid; gap: 8px; }
+    .groove-item { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 11px 12px; border: 1px solid var(--line); border-radius: 7px; }
+    .groove-item strong { display: block; font-size: 12px; }
+    .groove-item small { color: var(--muted); font: 10px var(--mono); }
+    .groove-actions { display: flex; gap: 7px; }
+    .groove-delete { border: 0; background: transparent; color: #c18474; cursor: pointer; }
+    html[dir="rtl"] body { font-family: "Noto Sans Arabic", "Segoe UI", Tahoma, sans-serif; }
+    html[dir="rtl"] .topbar { flex-direction: row-reverse; }
+    html[dir="rtl"] .intro { flex-direction: row-reverse; }
+    html[dir="rtl"] .version { text-align: left; }
+    html[dir="rtl"] .sequencer-foot { margin-left: 0; margin-right: 172px; }
+    html[dir="rtl"] .step-markers, html[dir="rtl"] .steps { direction: rtl; }
+    html[dir="rtl"] .transport { direction: ltr; }
+    html[dir="rtl"] .preset-row, html[dir="rtl"] .utility-row { direction: rtl; }
+    html[dir="rtl"] .preset-hint { margin-left: 0; margin-right: auto; }
+    html[dir="rtl"] .section-label { margin-right: 0; margin-left: 7px; }
+
+    @media (max-width: 760px) {
+      .shell { padding: 0 16px 32px; }
+      .topbar { height: 62px; }
+      .top-meta { gap: 12px; font-size: 9px; }
+      .intro { padding: 38px 0 25px; }
+      .version { display: none; }
+      .transport { flex-wrap: wrap; gap: 17px; padding: 17px; }
+      .play-button { width: 46px; height: 46px; flex-basis: 46px; }
+      .transport-label { min-width: 62px; }
+      .tempo-control { width: min(185px, calc(50% - 65px)); }
+      .swing-control { width: min(130px, calc(50% - 55px)); }
+      .transport .divider { display: none; }
+      .transport-spacer { display: none; }
+      .action-button { margin-left: auto; }
+      .utility-row { flex-wrap: wrap; overflow: visible; padding: 12px 17px; }
+      .saved-select { min-width: 110px; }
+      .master-volume { margin-right: 0; }
+      .preset-row { overflow-x: auto; padding: 14px 17px; }
+      .preset-hint { display: none; }
+      .sequencer { overflow-x: auto; padding: 18px 17px; }
+      .grid-header, .track { min-width: 680px; grid-template-columns: 133px minmax(0, 1fr); column-gap: 12px; }
+      .steps, .step-markers { gap: 6px; }
+      .step { height: 38px; }
+      .sequencer-foot { min-width: 490px; margin-left: 145px; }
+      html[dir="rtl"] .sequencer-foot { margin-left: 0; margin-right: 145px; }
+      .bottom-row { padding: 14px 17px; }
+      .footer { font-size: 9px; }
+      .utility-row .action-button { padding: 9px 10px; }
+      .master-volume { min-width: 112px; gap: 6px; }
+      .master-volume input { width: 58px !important; }
+      .status-message { display: none; }
+    }
+
+    @media (max-width: 420px) {
+      .top-meta .live-label { display: none; }
+      .intro p { max-width: 270px; font-size: 13px; line-height: 1.5; }
+      .transport { gap: 13px; }
+      .tempo-control { width: calc(50% - 45px); }
+      .swing-control { width: calc(50% - 45px); }
+      .action-button { padding: 9px 10px; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; }
+    }
+  </style>
+</head>
+<body>
+  <main class="shell">
+    <header class="topbar">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 18 18" fill="none"><path d="M3 12.5V5.5M7 15V3M11 12V6M15 14V4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+        </span>
+        <span data-i18n="brand">لحظة</span>
+      </div>
+      <div class="top-meta">
+        <span class="live-label"><i class="live-dot"></i> <span data-i18n="lab">مختبر الإيقاع</span></span>
+        <button class="language-button" id="language-button" type="button" aria-label="Switch language">EN</button>
+      </div>
+    </header>
+
+    <section class="intro">
+      <div>
+        <div class="eyebrow" data-i18n="eyebrow">استوديو الإيقاع في جيبك</div>
+        <h1 data-i18n="headline">اصنع إيقاعك.<br>واتبع إحساسك.</h1>
+        <p data-i18n="intro">أربعة أصوات، وست عشرة خطوة. إيقاعك يبدأ من هنا.</p>
+      </div>
+      <div class="version"><strong data-i18n="machine">آلة الإيقاع</strong><span data-i18n="offline">تعمل مباشرة في المتصفح</span></div>
+    </section>
+
+    <section class="machine" aria-label="آلة الإيقاع" data-i18n-aria="machine">
+      <div class="transport">
+        <button class="play-button" id="play-button" aria-label="بدء التشغيل" title="تشغيل (مسافة)">
+          <svg id="play-icon" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path d="M6.5 3.8c0-.7.8-1.1 1.4-.7l9 6.2a.9.9 0 0 1 0 1.4l-9 6.2c-.6.4-1.4 0-1.4-.7V3.8Z"/></svg>
+        </button>
+        <div class="transport-label"><span data-i18n="transport">التشغيل</span><strong id="transport-state" data-i18n="ready">جاهز للعزف</strong></div>
+        <span class="divider" aria-hidden="true"></span>
+        <div class="tempo-control">
+          <label class="control-heading" for="tempo"><span data-i18n="tempo">السرعة</span><span class="tempo-readout"><b id="tempo-value">112</b> <small>BPM</small></span></label>
+          <input id="tempo" type="range" min="60" max="180" value="112" aria-label="السرعة بإيقاع في الدقيقة" data-i18n-aria="aria-tempo">
+        </div>
+        <button class="action-button tap-button" id="tap-button" type="button" data-i18n="tap" title="انقر عدة مرات لضبط السرعة" data-i18n-title="title-tap">نقر</button>
+        <span class="divider" aria-hidden="true"></span>
+        <div class="swing-control">
+          <label class="control-heading" for="swing"><span data-i18n="swing">التأرجح</span><span class="tempo-readout"><b id="swing-value">0</b><small>%</small></span></label>
+          <input id="swing" type="range" min="0" max="60" value="0" aria-label="نسبة التأرجح" data-i18n-aria="aria-swing">
+        </div>
+        <span class="transport-spacer"></span>
+        <button class="action-button" id="clear-button" title="مسح جميع الخطوات" data-i18n-title="title-clear">
+          <svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M3 4.5h10M6 4.5V3h4v1.5m2 0-.6 8H4.6l-.6-8m3 2v3.5m2-3.5v3.5" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          <span data-i18n="clear">مسح</span>
+        </button>
+      </div>
+
+      <div class="preset-row" aria-label="إيقاعات جاهزة" data-i18n-aria="preset-list">
+        <span class="section-label" data-i18n="quick-start">ابدأ بإيقاع</span>
+        <button class="preset-button active" data-preset="house" data-i18n="house">هاوس</button>
+        <button class="preset-button" data-preset="breakbeat" data-i18n="breakbeat">بريك بيت</button>
+        <button class="preset-button" data-preset="half-time" data-i18n="half-time">نصف الوقت</button>
+        <span class="preset-hint" data-i18n="preset-hint">اختر إيقاعًا وعدّله كما تحب ↗</span>
+      </div>
+
+      <div class="utility-row">
+        <label class="master-volume" for="volume"><span data-i18n="volume">الصوت</span><input id="volume" type="range" min="0" max="100" value="80" aria-label="مستوى الصوت" data-i18n-aria="aria-volume"><b id="volume-value">80</b></label>
+        <button class="action-button" id="save-button" data-i18n="save" title="حفظ الإيقاع" data-i18n-title="title-save">حفظ</button>
+        <button class="action-button" id="library-button" data-i18n="library" title="إيقاعاتي المحفوظة" data-i18n-title="title-library">إيقاعاتي</button>
+        <button class="action-button" id="share-button" data-i18n="share" title="نسخ رابط الإيقاع" data-i18n-title="title-share">مشاركة</button>
+        <button class="action-button" id="project-export-button" data-i18n="project-export" title="تنزيل الإيقاع وإعداداته كملف JSON" data-i18n-title="title-project-export">نسخة JSON</button>
+        <button class="action-button" id="project-import-button" data-i18n="project-import" title="استيراد إيقاع من ملف JSON" data-i18n-title="title-project-import">استيراد</button>
+        <button class="action-button" id="export-button" data-i18n="export" title="تصدير ملف صوتي" data-i18n-title="title-export">تصدير WAV</button>
+        <button class="action-button" id="random-button" data-i18n="random" title="إنشاء إيقاع عشوائي" data-i18n-title="title-random">عشوائي</button>
+        <span class="status-message" id="status-message" role="status" aria-live="polite"></span>
+        <input id="project-file" type="file" accept=".json,application/json" hidden>
+      </div>
+
+      <div class="sequencer">
+        <div class="grid-header">
+          <span class="section-label" data-i18n="instruments">الآلات</span>
+          <div class="step-markers" aria-hidden="true"></div>
+        </div>
+        <div class="tracks" id="tracks"></div>
+        <div class="sequencer-foot"><span>← <strong data-i18n="sequencer">موزّع من 16 خطوة</strong> →</span><span data-i18n="bar">مازورة واحدة · 4/4</span></div>
+      </div>
+
+      <div class="bottom-row">
+        <span class="key-hint"><kbd>SPACE</kbd> &nbsp;<span data-i18n="keyboard">تشغيل / إيقاف</span></span>
+        <span class="sound-note">
+          <svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M2 6v4h3l4 3V3L5 6H2Zm9-1a4 4 0 0 1 0 6m2-8a7 7 0 0 1 0 10" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          <span data-i18n="speaker-note">ارفع صوت مكبراتك</span>
+        </span>
+      </div>
+    </section>
+    <footer class="footer"><span data-i18n="footer">صُنع للحظات ما بين الأفكار</span><span>LAHTHA STUDIO © 2026</span></footer>
+  </main>
+
+  <dialog id="library-dialog">
+    <div class="dialog-content">
+      <div class="dialog-header"><h2 data-i18n="library-title">مكتبتي الإيقاعية</h2><button class="dialog-close" id="close-library" type="button" aria-label="إغلاق">×</button></div>
+      <form class="save-form" id="save-form">
+        <input id="groove-name" maxlength="32" required data-i18n-placeholder="groove-name" placeholder="اسم الإيقاع">
+        <button type="submit" data-i18n="save-groove">حفظ الإيقاع</button>
+      </form>
+      <div class="groove-list" id="groove-list"></div>
+    </div>
+  </dialog>
+
+  <script>
+    (() => {
+      const translations = {
+        ar: {
+          brand: "لحظة", lab: "مختبر الإيقاع", eyebrow: "استوديو الإيقاع في جيبك", headline: "اصنع إيقاعك.<br>واتبع إحساسك.",
+          intro: "أربعة أصوات، وست عشرة خطوة. إيقاعك يبدأ من هنا.", machine: "آلة الإيقاع", offline: "تعمل مباشرة في المتصفح", volume: "الصوت", tap: "نقر",
+          "preset-list": "إيقاعات جاهزة",
+          "aria-tempo": "السرعة بإيقاع في الدقيقة", "aria-swing": "نسبة التأرجح", "aria-volume": "مستوى الصوت",
+          "title-clear": "مسح جميع الخطوات", "title-share": "نسخ رابط الإيقاع", "title-export": "تنزيل الإيقاع كملف WAV",
+          "title-random": "إنشاء إيقاع عشوائي", "title-library": "إيقاعاتي المحفوظة", "title-save": "حفظ الإيقاع",
+          transport: "التشغيل", ready: "جاهز للعزف", playing: "الإيقاع يعمل", tempo: "السرعة", swing: "التأرجح", clear: "مسح",
+          "title-tap": "انقر عدة مرات لضبط السرعة",
+          "project-export": "تصدير نسخة الإيقاع", "project-import": "استيراد نسخة إيقاع", "title-project-export": "تنزيل الإيقاع وإعداداته كملف JSON",
+          "title-project-import": "استيراد إيقاع من ملف JSON", "project-imported": "تم استيراد الإيقاع", "project-import-failed": "ملف الإيقاع غير صالح أو غير مدعوم.",
+          "quick-start": "ابدأ بإيقاع", house: "هاوس", breakbeat: "بريك بيت", "half-time": "نصف الوقت",
+          "preset-hint": "اختر إيقاعًا وعدّله كما تحب ↗", instruments: "الآلات", sequencer: "موزّع من 16 خطوة",
+          bar: "مازورة واحدة · 4/4", keyboard: "تشغيل / إيقاف", "speaker-note": "ارفع صوت مكبراتك",
+          footer: "صُنع للحظات ما بين الأفكار", save: "حفظ", library: "إيقاعاتي", share: "مشاركة",
+          export: "تصدير WAV", random: "عشوائي", "library-title": "مكتبتي الإيقاعية", "groove-name": "اسم الإيقاع",
+          "save-groove": "حفظ الإيقاع", "track-kick": "طبلة", "detail-kick": "نبضة عميقة",
+          "track-snare": "سنير", "detail-snare": "ضربة حادة", "track-clap": "تصفيق", "detail-clap": "تصفيق يدوي",
+          "track-hat": "هاي هات", "detail-hat": "صوت لامع وخفيف", close: "إغلاق", load: "تحميل", delete: "حذف",
+          saved: "تم حفظ الإيقاع", loaded: "تم تحميل الإيقاع", deleted: "تم حذف الإيقاع", copied: "تم نسخ رابط المشاركة",
+          copyFailed: "تعذّر النسخ. انسخ الرابط من شريط العنوان.", exported: "تم تنزيل ملف WAV", exporting: "جارٍ تجهيز ملف WAV…",
+          exportFailed: "تعذّر تصدير الصوت في هذا المتصفح.", randomDone: "تم إنشاء إيقاع جديد", cleared: "تم مسح الإيقاع",
+          emptyLibrary: "لا توجد إيقاعات محفوظة بعد.", badShare: "رابط الإيقاع غير صالح؛ تم فتح الإيقاع الافتراضي.",
+          audioUnsupported: "المتصفح لا يدعم تشغيل الصوت."
+        },
+        en: {
+          brand: "Lahtha", lab: "Browser beat lab", eyebrow: "Your pocket-sized rhythm studio", headline: "Make a beat.<br>Find your groove.",
+          intro: "Four sounds, sixteen steps. Your next loop starts here.", machine: "DRUM MACHINE", offline: "WORKS RIGHT IN YOUR BROWSER", volume: "Volume", tap: "Tap",
+          "preset-list": "Beat presets",
+          "aria-tempo": "Tempo in beats per minute", "aria-swing": "Swing percentage", "aria-volume": "Master volume",
+          "title-clear": "Clear all steps", "title-share": "Copy a shareable beat link", "title-export": "Download beat as WAV",
+          "title-random": "Create a random beat", "title-library": "My saved beats", "title-save": "Save this beat",
+          transport: "Transport", ready: "Ready to play", playing: "Playing loop", tempo: "Tempo", swing: "Swing", clear: "Clear",
+          "title-tap": "Tap several times to set tempo",
+          "project-export": "Backup", "project-import": "Import", "title-project-export": "Download beat and settings as JSON",
+          "title-project-import": "Import a beat from a JSON file", "project-imported": "Beat imported", "project-import-failed": "This beat file is invalid or unsupported.",
+          "quick-start": "Quick start", house: "House", breakbeat: "Breakbeat", "half-time": "Half-time",
+          "preset-hint": "Pick a groove, then make it yours ↗", instruments: "Instruments", sequencer: "16-step sequencer",
+          bar: "1 BAR · 4/4", keyboard: "play / pause", "speaker-note": "Turn up your speakers",
+          footer: "MADE FOR THE MOMENT BETWEEN IDEAS", save: "Save", library: "My beats", share: "Share",
+          export: "Export WAV", random: "Random", "library-title": "My beat library", "groove-name": "Beat name",
+          "save-groove": "Save beat", "track-kick": "Kick", "detail-kick": "Deep punch",
+          "track-snare": "Snare", "detail-snare": "Sharp snap", "track-clap": "Clap", "detail-clap": "Hand made",
+          "track-hat": "Closed hat", "detail-hat": "Bright & tight", close: "Close", load: "Load", delete: "Delete",
+          saved: "Beat saved", loaded: "Beat loaded", deleted: "Beat deleted", copied: "Share link copied",
+          copyFailed: "Could not copy. Copy the link from your address bar.", exported: "WAV downloaded", exporting: "Rendering WAV…",
+          exportFailed: "Audio export is not supported in this browser.", randomDone: "New beat created", cleared: "Beat cleared",
+          emptyLibrary: "No saved beats yet.", badShare: "This beat link is invalid; the default beat was loaded.",
+          audioUnsupported: "Audio playback is not supported in this browser."
+        }
+      };
+      function readStorage(key) {
+        try { return localStorage.getItem(key); } catch { return null; }
+      }
+      function writeStorage(key, value) {
+        try { localStorage.setItem(key, value); return true; } catch { return false; }
+      }
+      let language = readStorage("lahtha-language") === "en" ? "en" : "ar";
+      const t = (key) => translations[language][key] || key;
+      function setLanguage(nextLanguage) {
+        language = nextLanguage;
+        document.documentElement.lang = language;
+        document.documentElement.dir = language === "ar" ? "rtl" : "ltr";
+        document.title = language === "ar" ? "لحظة — آلة الإيقاع" : "Lahtha — Drum Machine";
+        document.querySelectorAll("[data-i18n]").forEach((element) => {
+          const value = t(element.dataset.i18n);
+          if (element.dataset.i18n === "headline") element.innerHTML = value;
+          else element.textContent = value;
+        });
+        document.querySelectorAll("[data-i18n-placeholder]").forEach((element) => {
+          element.placeholder = t(element.dataset.i18nPlaceholder);
+        });
+        document.querySelectorAll("[data-i18n-aria]").forEach((element) => {
+          element.setAttribute("aria-label", t(element.dataset.i18nAria));
+        });
+        document.querySelectorAll("[data-i18n-title]").forEach((element) => {
+          element.title = t(element.dataset.i18nTitle);
+        });
+        document.querySelector("#language-button").textContent = language === "ar" ? "EN" : "ع";
+        document.querySelector("#language-button").setAttribute("aria-label", language === "ar" ? "Switch to English" : "التبديل إلى العربية");
+        document.querySelector("#play-button").setAttribute("aria-label", isPlaying ? t("playing") : t("ready"));
+        document.querySelector("#transport-state").textContent = isPlaying ? t("playing") : t("ready");
+        document.querySelector("#close-library").setAttribute("aria-label", t("close"));
+        tracks.forEach(({ id }) => {
+          const row = trackContainer.querySelector(`[data-track="${id}"]`);
+          if (!row) return;
+          row.querySelector(".instrument-name strong").textContent = t(`track-${id}`);
+          row.querySelector(".instrument-name span").textContent = t(`detail-${id}`);
+          row.querySelector(".steps").setAttribute("aria-label", `${t(`track-${id}`)} ${language === "ar" ? "خطوات" : "steps"}`);
+          row.querySelectorAll(".step").forEach((button, index) => {
+            button.setAttribute("aria-label", `${t(`track-${id}`)}, ${language === "ar" ? "الخطوة" : "step"} ${index + 1}`);
+          });
+        });
+        writeStorage("lahtha-language", language);
+      }
+
+      const tracks = [
+        { id: "kick", name: "Kick", detail: "Deep punch", icon: '<circle cx="9" cy="9" r="6.3"/><circle cx="9" cy="9" r="2.2"/>' },
+        { id: "snare", name: "Snare", detail: "Sharp snap", icon: '<path d="M3 6.5h12v5H3z"/><path d="M5 11.5v2m3-2v2m3-2v2m3-2v2M5.5 4v2.5m3-3v3m3-2.5v2.5"/>' },
+        { id: "clap", name: "Clap", detail: "Hand made", icon: '<path d="M6 14.5c-1.8-1.7-3-3.5-3-5.3 0-.8.5-1.2 1.1-1.2.7 0 1.1.5 1.5 1.2V4.5a1 1 0 0 1 2 0v3.1-4a1 1 0 0 1 2 0v4-3a1 1 0 0 1 2 0v3.2-1.4a1 1 0 0 1 2 0v4.1c0 3-1.7 5-4.8 5H8.5c-1 0-1.8-.4-2.5-1Z"/>' },
+        { id: "hat", name: "Closed hat", detail: "Bright & tight", icon: '<path d="m3 6 6-3 6 3-6 3-6-3Zm0 4 6 3 6-3M3 8l6 3 6-3"/>' }
+      ];
+
+      const presets = {
+        house: {
+          kick:  [1,0,0,0,1,0,0,0,1,0,0,0,1,0,0,0],
+          snare: [0,0,0,0,1,0,0,0,0,0,0,0,1,0,0,0],
+          clap:  [0,0,0,0,1,0,0,0,0,0,0,0,1,0,0,0],
+          hat:   [0,0,1,0,0,0,1,0,0,0,1,0,0,0,1,0]
+        },
+        breakbeat: {
+          kick:  [1,0,0,1,0,0,1,0,0,1,0,0,0,0,1,0],
+          snare: [0,0,0,0,1,0,0,0,0,0,0,1,1,0,0,0],
+          clap:  [0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0],
+          hat:   [1,0,1,0,1,1,1,0,1,0,1,0,1,1,1,0]
+        },
+        "half-time": {
+          kick:  [1,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0],
+          snare: [0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0],
+          clap:  [0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0],
+          hat:   [1,0,0,1,0,0,1,0,1,0,0,1,0,0,1,0]
+        }
+      };
+
+      let pattern = structuredClone(presets.house);
+      let currentPreset = "house";
+      let currentStep = 0;
+      let isPlaying = false;
+      let timer = null;
+      let nextStepTime = 0;
+      let audioContext = null;
+      let playbackGeneration = 0;
+      let tapTimes = [];
+      let tapResetTimer = null;
+      let isBootstrapping = true;
+      const outputBuses = new WeakMap();
+      const lookahead = 25;
+      const scheduleAhead = 0.1;
+      const trackContainer = document.querySelector("#tracks");
+      const markers = document.querySelector(".step-markers");
+      const stateKey = "lahtha-current-beat";
+      const libraryKey = "lahtha-beat-library";
+      const isPatternValid = (value) => value && tracks.every(({ id }) =>
+        Array.isArray(value[id]) && value[id].length === 16 && value[id].every((step) => step === 0 || step === 1)
+      );
+      let savedBeats = [];
+      try {
+        const storedLibrary = JSON.parse(readStorage(libraryKey) || "[]");
+        if (Array.isArray(storedLibrary)) {
+          savedBeats = storedLibrary.filter((beat) => beat && typeof beat.id === "string" && typeof beat.name === "string" && isPatternValid(beat.pattern));
+        }
+      } catch {
+        savedBeats = [];
+      }
+      try {
+        const storedState = JSON.parse(readStorage(stateKey) || "null");
+        if (storedState && isPatternValid(storedState.pattern)) {
+          pattern = storedState.pattern;
+          currentPreset = typeof storedState.preset === "string" ? storedState.preset : "";
+          if (Number.isFinite(storedState.tempo)) document.querySelector("#tempo").value = Math.max(60, Math.min(180, storedState.tempo));
+          if (Number.isFinite(storedState.swing)) document.querySelector("#swing").value = Math.max(0, Math.min(60, storedState.swing));
+          if (Number.isFinite(storedState.volume)) document.querySelector("#volume").value = Math.max(0, Math.min(100, storedState.volume));
+        }
+      } catch {
+        writeStorage(stateKey, "");
+      }
+      try {
+        const shared = new URLSearchParams(location.hash.slice(1)).get("beat");
+        if (shared) {
+          const base64 = shared.replace(/-/g, "+").replace(/_/g, "/");
+          const decoded = JSON.parse(atob(base64.padEnd(Math.ceil(base64.length / 4) * 4, "=")));
+          if (!isPatternValid(decoded.pattern)) throw new Error("Invalid shared pattern");
+          pattern = decoded.pattern;
+          currentPreset = "";
+          if (Number.isFinite(decoded.tempo)) document.querySelector("#tempo").value = Math.max(60, Math.min(180, decoded.tempo));
+          if (Number.isFinite(decoded.swing)) document.querySelector("#swing").value = Math.max(0, Math.min(60, decoded.swing));
+          if (Number.isFinite(decoded.volume)) document.querySelector("#volume").value = Math.max(0, Math.min(100, decoded.volume));
+        }
+      } catch {
+        window.setTimeout(() => showStatus(t("badShare")), 0);
+      }
+
+      function persistCurrentBeat() {
+        const stored = writeStorage(stateKey, JSON.stringify({
+          pattern,
+          preset: currentPreset,
+          tempo: Number(document.querySelector("#tempo").value),
+          swing: Number(document.querySelector("#swing").value),
+          volume: Number(document.querySelector("#volume").value)
+        }));
+        if (!stored) showStatus(language === "ar" ? "تعذّر الحفظ على هذا الجهاز." : "This browser blocked local saving.");
+        if (!isBootstrapping && location.hash.startsWith("#beat=")) {
+          history.replaceState(null, "", location.pathname + location.search);
+        }
+      }
+
+      function showStatus(message) {
+        const status = document.querySelector("#status-message");
+        if (!status) return;
+        status.textContent = message;
+        window.clearTimeout(showStatus.timer);
+        showStatus.timer = window.setTimeout(() => { status.textContent = ""; }, 3200);
+      }
+
+      function persistLibrary() {
+        if (!writeStorage(libraryKey, JSON.stringify(savedBeats))) {
+          showStatus(language === "ar" ? "تعذّر حفظ المكتبة على هذا الجهاز." : "This browser blocked library saving.");
+          return false;
+        }
+        return true;
+      }
+
+      for (let i = 0; i < 16; i++) {
+        const marker = document.createElement("span");
+        marker.textContent = i % 4 === 0 ? String(i / 4 + 1) : "·";
+        markers.append(marker);
+      }
+
+      tracks.forEach((track) => {
+        const row = document.createElement("div");
+        row.className = "track";
+        row.dataset.track = track.id;
+        row.innerHTML = `
+          <div class="track-info">
+            <span class="instrument-icon" aria-hidden="true"><svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round">${track.icon}</svg></span>
+            <span class="instrument-name"><strong>${track.name}</strong><span>${track.detail}</span></span>
+          </div>
+          <div class="steps" role="group" aria-label="${track.name} steps"></div>`;
+        const stepContainer = row.querySelector(".steps");
+        for (let i = 0; i < 16; i++) {
+          const button = document.createElement("button");
+          button.className = "step";
+          button.type = "button";
+          button.dataset.step = i;
+          button.setAttribute("aria-label", `${track.name}, step ${i + 1}`);
+          button.addEventListener("click", () => {
+            pattern[track.id][i] = pattern[track.id][i] ? 0 : 1;
+            button.classList.toggle("active", Boolean(pattern[track.id][i]));
+            button.setAttribute("aria-pressed", String(Boolean(pattern[track.id][i])));
+            setPresetCustom();
+            persistCurrentBeat();
+            playSound(track.id, audioContext?.currentTime || 0);
+          });
+          stepContainer.append(button);
+        }
+        trackContainer.append(row);
+      });
+
+      function renderPattern() {
+        tracks.forEach(({ id }) => {
+          const row = trackContainer.querySelector(`[data-track="${id}"]`);
+          row.querySelectorAll(".step").forEach((button, index) => {
+            const active = Boolean(pattern[id][index]);
+            button.classList.toggle("active", active);
+            button.setAttribute("aria-pressed", String(active));
+          });
+        });
+        document.querySelectorAll(".preset-button").forEach((button) => {
+          button.classList.toggle("active", button.dataset.preset === currentPreset);
+        });
+      }
+
+      function setPresetCustom() {
+        const matches = Object.entries(presets).find(([, candidate]) =>
+          tracks.every(({ id }) => candidate[id].every((value, index) => value === pattern[id][index]))
+        );
+        currentPreset = matches ? matches[0] : "";
+        document.querySelectorAll(".preset-button").forEach((button) => {
+          button.classList.toggle("active", button.dataset.preset === currentPreset);
+        });
+      }
+
+      function ensureAudio() {
+        if (!audioContext) {
+          const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+          if (!AudioContextClass) throw new Error("Web Audio is not supported in this browser.");
+          audioContext = new AudioContextClass();
+        }
+        if (audioContext.state === "suspended") audioContext.resume();
+        return audioContext;
+      }
+
+      function noiseBuffer(duration, context) {
+        const buffer = context.createBuffer(1, context.sampleRate * duration, context.sampleRate);
+        const data = buffer.getChannelData(0);
+        for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
+        return buffer;
+      }
+
+      function getOutputBus(context) {
+        let output = outputBuses.get(context);
+        if (!output) {
+          const compressor = context.createDynamicsCompressor();
+          compressor.threshold.value = -8;
+          compressor.knee.value = 6;
+          compressor.ratio.value = 12;
+          compressor.attack.value = 0.003;
+          compressor.release.value = 0.15;
+          compressor.connect(context.destination);
+          output = compressor;
+          outputBuses.set(context, output);
+        }
+        return output;
+      }
+
+      function playSound(id, time, context) {
+        try {
+          context = context || ensureAudio();
+          const at = Math.max(time, context.currentTime);
+          const master = context.createGain();
+          master.gain.setValueAtTime(0.7 * Number(document.querySelector("#volume").value) / 100, at);
+          master.connect(getOutputBus(context));
+
+          if (id === "kick") {
+            const osc = context.createOscillator();
+            const gain = context.createGain();
+            osc.type = "sine";
+            osc.frequency.setValueAtTime(145, at);
+            osc.frequency.exponentialRampToValueAtTime(43, at + 0.19);
+            gain.gain.setValueAtTime(1, at);
+            gain.gain.exponentialRampToValueAtTime(0.001, at + 0.34);
+            osc.connect(gain).connect(master);
+            osc.start(at);
+            osc.stop(at + 0.35);
+          } else if (id === "snare" || id === "clap") {
+            const source = context.createBufferSource();
+            const filter = context.createBiquadFilter();
+            const gain = context.createGain();
+            source.buffer = noiseBuffer(id === "snare" ? 0.22 : 0.3, context);
+            filter.type = "highpass";
+            filter.frequency.value = id === "snare" ? 1200 : 800;
+            const decay = id === "snare" ? 0.19 : 0.13;
+            gain.gain.setValueAtTime(id === "snare" ? 0.62 : 0.42, at);
+            gain.gain.exponentialRampToValueAtTime(0.001, at + decay);
+            source.connect(filter).connect(gain).connect(master);
+            source.start(at);
+            source.stop(at + decay);
+            if (id === "snare") {
+              const body = context.createOscillator();
+              const bodyGain = context.createGain();
+              body.type = "triangle";
+              body.frequency.setValueAtTime(185, at);
+              bodyGain.gain.setValueAtTime(0.32, at);
+              bodyGain.gain.exponentialRampToValueAtTime(0.001, at + 0.12);
+              body.connect(bodyGain).connect(master);
+              body.start(at);
+              body.stop(at + 0.13);
+            } else {
+              [0, 0.018, 0.038].forEach((offset, index) => {
+                const clapGain = context.createGain();
+                clapGain.gain.setValueAtTime(0.32 * (1 - index * 0.2), at + offset);
+                clapGain.gain.exponentialRampToValueAtTime(0.001, at + offset + 0.055);
+                const clapSource = context.createBufferSource();
+                clapSource.buffer = source.buffer;
+                clapSource.connect(filter).connect(clapGain).connect(master);
+                clapSource.start(at + offset);
+                clapSource.stop(at + offset + 0.06);
+              });
+            }
+          } else if (id === "hat") {
+            const source = context.createBufferSource();
+            const filter = context.createBiquadFilter();
+            const gain = context.createGain();
+            source.buffer = noiseBuffer(0.08, context);
+            filter.type = "highpass";
+            filter.frequency.value = 7500;
+            gain.gain.setValueAtTime(0.33, at);
+            gain.gain.exponentialRampToValueAtTime(0.001, at + 0.055);
+            source.connect(filter).connect(gain).connect(master);
+            source.start(at);
+            source.stop(at + 0.06);
+          }
+        } catch (error) {
+          showStatus(t("audioUnsupported"));
+          console.error("Could not play drum sound:", error);
+        }
+      }
+
+      function stepDuration(step) {
+        const beatDuration = 60 / Number(document.querySelector("#tempo").value);
+        const swing = Number(document.querySelector("#swing").value) / 100;
+        return beatDuration / 4 * (step % 2 === 1 ? 1 + swing : 1 - swing);
+      }
+
+      function scheduleStep(step, time) {
+        const generation = playbackGeneration;
+        tracks.forEach(({ id }) => {
+          if (pattern[id][step]) playSound(id, time, audioContext);
+        });
+        window.setTimeout(() => {
+          if (!isPlaying || generation !== playbackGeneration) return;
+          document.querySelectorAll(".step.playing").forEach((button) => button.classList.remove("playing"));
+          tracks.forEach(({ id }) => {
+            const button = trackContainer.querySelector(`[data-track="${id}"] .step:nth-child(${step + 1})`);
+            button.classList.add("playing");
+            window.setTimeout(() => button.classList.remove("playing"), Math.max(80, stepDuration(step) * 700));
+          });
+        }, Math.max(0, (time - ensureAudio().currentTime) * 1000));
+      }
+
+      function scheduler() {
+        while (nextStepTime < audioContext.currentTime + scheduleAhead) {
+          scheduleStep(currentStep, nextStepTime);
+          nextStepTime += stepDuration(currentStep);
+          currentStep = (currentStep + 1) % 16;
+        }
+      }
+
+      function setPlaying(playing) {
+        if (playing) {
+          try { ensureAudio(); } catch {
+            showStatus(t("audioUnsupported"));
+            return;
+          }
+        }
+        playbackGeneration++;
+        isPlaying = playing;
+        const button = document.querySelector("#play-button");
+        const icon = document.querySelector("#play-icon");
+        button.setAttribute("aria-label", playing ? t("playing") : t("ready"));
+        button.title = playing ? "Pause (Space)" : "Play (Space)";
+        icon.innerHTML = playing
+          ? '<path d="M5.5 4.2c0-.4.3-.7.7-.7h2.1c.4 0 .7.3.7.7v11.6c0 .4-.3.7-.7.7H6.2c-.4 0-.7-.3-.7-.7V4.2Zm5.5 0c0-.4.3-.7.7-.7h2.1c.4 0 .7.3.7.7v11.6c0 .4-.3.7-.7.7h-2.1c-.4 0-.7-.3-.7-.7V4.2Z"/>'
+          : '<path d="M6.5 3.8c0-.7.8-1.1 1.4-.7l9 6.2a.9.9 0 0 1 0 1.4l-9 6.2c-.6.4-1.4 0-1.4-.7V3.8Z"/>';
+        document.querySelector("#transport-state").textContent = playing ? t("playing") : t("ready");
+        document.querySelector(".live-dot").style.background = playing ? "var(--orange)" : "var(--lime)";
+        document.querySelector(".live-dot").style.boxShadow = playing ? "0 0 12px rgba(251,121,83,.55)" : "0 0 12px rgba(211,243,107,.55)";
+        if (playing) {
+          currentStep = 0;
+          nextStepTime = audioContext.currentTime + 0.05;
+          scheduler();
+          timer = window.setInterval(scheduler, lookahead);
+        } else {
+          window.clearInterval(timer);
+          document.querySelectorAll(".step.playing").forEach((step) => step.classList.remove("playing"));
+        }
+      }
+
+      function renderLibrary() {
+        const list = document.querySelector("#groove-list");
+        list.replaceChildren();
+        if (!savedBeats.length) {
+          const empty = document.createElement("p");
+          empty.textContent = t("emptyLibrary");
+          empty.style.color = "var(--muted)";
+          list.append(empty);
+          return;
+        }
+        savedBeats.forEach((beat) => {
+          const item = document.createElement("div");
+          item.className = "groove-item";
+          const info = document.createElement("div");
+          const name = document.createElement("strong");
+          name.textContent = beat.name;
+          const meta = document.createElement("small");
+          meta.textContent = `${beat.tempo} BPM · ${new Date(beat.created).toLocaleDateString(language)}`;
+          info.append(name, meta);
+          const actions = document.createElement("div");
+          actions.className = "groove-actions";
+          const load = document.createElement("button");
+          load.className = "groove-load";
+          load.type = "button";
+          load.textContent = t("load");
+          load.addEventListener("click", () => {
+            pattern = structuredClone(beat.pattern);
+            currentPreset = "";
+            document.querySelector("#tempo").value = beat.tempo;
+            document.querySelector("#swing").value = beat.swing;
+            document.querySelector("#tempo").dispatchEvent(new Event("input"));
+            document.querySelector("#swing").dispatchEvent(new Event("input"));
+            renderPattern();
+            persistCurrentBeat();
+            document.querySelector("#library-dialog").close();
+            showStatus(t("loaded"));
+          });
+          const remove = document.createElement("button");
+          remove.className = "groove-delete";
+          remove.type = "button";
+          remove.textContent = t("delete");
+          remove.setAttribute("aria-label", `${t("delete")} ${beat.name}`);
+          remove.addEventListener("click", () => {
+            savedBeats = savedBeats.filter((saved) => saved.id !== beat.id);
+            if (persistLibrary()) {
+              renderLibrary();
+              showStatus(t("deleted"));
+            }
+          });
+          actions.append(load, remove);
+          item.append(info, actions);
+          list.append(item);
+        });
+      }
+
+      function audioBufferToWav(buffer) {
+        const channels = buffer.numberOfChannels;
+        const sampleCount = buffer.length * channels;
+        const bytes = new ArrayBuffer(44 + sampleCount * 2);
+        const view = new DataView(bytes);
+        const writeText = (offset, text) => [...text].forEach((character, index) => view.setUint8(offset + index, character.charCodeAt(0)));
+        writeText(0, "RIFF");
+        view.setUint32(4, 36 + sampleCount * 2, true);
+        writeText(8, "WAVE");
+        writeText(12, "fmt ");
+        view.setUint32(16, 16, true);
+        view.setUint16(20, 1, true);
+        view.setUint16(22, channels, true);
+        view.setUint32(24, buffer.sampleRate, true);
+        view.setUint32(28, buffer.sampleRate * channels * 2, true);
+        view.setUint16(32, channels * 2, true);
+        view.setUint16(34, 16, true);
+        writeText(36, "data");
+        view.setUint32(40, sampleCount * 2, true);
+        let offset = 44;
+        for (let frame = 0; frame < buffer.length; frame++) {
+          for (let channel = 0; channel < channels; channel++) {
+            const sample = Math.max(-1, Math.min(1, buffer.getChannelData(channel)[frame]));
+            view.setInt16(offset, sample < 0 ? sample * 0x8000 : sample * 0x7fff, true);
+            offset += 2;
+          }
+        }
+        return new Blob([bytes], { type: "audio/wav" });
+      }
+
+      function currentProject() {
+        return {
+          format: "lahtha-beat",
+          version: 1,
+          pattern: structuredClone(pattern),
+          tempo: Number(document.querySelector("#tempo").value),
+          swing: Number(document.querySelector("#swing").value),
+          volume: Number(document.querySelector("#volume").value)
+        };
+      }
+
+      function downloadBlob(blob, filename) {
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement("a");
+        link.href = url;
+        link.download = filename;
+        link.click();
+        window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+      }
+
+      function applyProject(project) {
+        if (!project || !isPatternValid(project.pattern)) throw new Error("Invalid beat file");
+        pattern = Object.fromEntries(tracks.map(({ id }) => [id, [...project.pattern[id]]]));
+        currentPreset = "";
+        document.querySelector("#tempo").value = Math.max(60, Math.min(180, Number.isFinite(project.tempo) ? project.tempo : 112));
+        document.querySelector("#swing").value = Math.max(0, Math.min(60, Number.isFinite(project.swing) ? project.swing : 0));
+        document.querySelector("#volume").value = Math.max(0, Math.min(100, Number.isFinite(project.volume) ? project.volume : 80));
+        document.querySelector("#tempo").dispatchEvent(new Event("input"));
+        document.querySelector("#swing").dispatchEvent(new Event("input"));
+        document.querySelector("#volume").dispatchEvent(new Event("input"));
+        renderPattern();
+        persistCurrentBeat();
+      }
+
+      async function exportBeat() {
+        const OfflineContext = window.OfflineAudioContext || window.webkitOfflineAudioContext;
+        if (!OfflineContext) {
+          showStatus(t("exportFailed"));
+          return;
+        }
+        const button = document.querySelector("#export-button");
+        button.disabled = true;
+        showStatus(t("exporting"));
+        try {
+          const bpm = Number(document.querySelector("#tempo").value);
+          const swing = Number(document.querySelector("#swing").value) / 100;
+          const sampleRate = 44100;
+          const duration = 4 * (240 / bpm) + 1;
+          const offline = new OfflineContext(2, Math.ceil(duration * sampleRate), sampleRate);
+          const exportedPattern = structuredClone(pattern);
+          let time = 0;
+          for (let bar = 0; bar < 4; bar++) {
+            for (let step = 0; step < 16; step++) {
+              tracks.forEach(({ id }) => {
+                if (exportedPattern[id][step]) playSound(id, time, offline);
+              });
+              time += (60 / bpm) / 4 * (step % 2 === 1 ? 1 + swing : 1 - swing);
+            }
+          }
+          const rendered = await offline.startRendering();
+          const blob = audioBufferToWav(rendered);
+          downloadBlob(blob, `lahtha-beat-${bpm}bpm.wav`);
+          showStatus(t("exported"));
+        } catch (error) {
+          console.error("Could not export beat:", error);
+          showStatus(t("exportFailed"));
+        } finally {
+          button.disabled = false;
+        }
+      }
+
+      document.querySelector("#play-button").addEventListener("click", () => setPlaying(!isPlaying));
+      document.querySelector("#language-button").addEventListener("click", () => setLanguage(language === "ar" ? "en" : "ar"));
+      document.querySelector("#tempo").addEventListener("input", (event) => {
+        const input = event.currentTarget;
+        document.querySelector("#tempo-value").textContent = input.value;
+        input.style.setProperty("--range-progress", `${(input.value - input.min) / (input.max - input.min) * 100}%`);
+        persistCurrentBeat();
+      });
+      document.querySelector("#tap-button").addEventListener("click", () => {
+        const now = performance.now();
+        if (tapTimes.length && now - tapTimes[tapTimes.length - 1] > 2000) tapTimes = [];
+        tapTimes.push(now);
+        tapTimes = tapTimes.slice(-6);
+        if (tapTimes.length > 1) {
+          const intervals = tapTimes.slice(1).map((time, index) => time - tapTimes[index]).sort((a, b) => a - b);
+          const middle = Math.floor(intervals.length / 2);
+          const median = intervals.length % 2 ? intervals[middle] : (intervals[middle - 1] + intervals[middle]) / 2;
+          const tempo = Math.max(60, Math.min(180, Math.round(60000 / median)));
+          const tempoInput = document.querySelector("#tempo");
+          tempoInput.value = String(tempo);
+          tempoInput.dispatchEvent(new Event("input"));
+        }
+        window.clearTimeout(tapResetTimer);
+        tapResetTimer = window.setTimeout(() => { tapTimes = []; }, 2000);
+      });
+      document.querySelector("#swing").addEventListener("input", (event) => {
+        const input = event.currentTarget;
+        document.querySelector("#swing-value").textContent = input.value;
+        input.style.setProperty("--range-progress", `${(input.value - input.min) / (input.max - input.min) * 100}%`);
+        persistCurrentBeat();
+      });
+      document.querySelector("#volume").addEventListener("input", (event) => {
+        document.querySelector("#volume-value").textContent = event.currentTarget.value;
+        persistCurrentBeat();
+      });
+      document.querySelectorAll(".preset-button").forEach((button) => {
+        button.addEventListener("click", () => {
+          currentPreset = button.dataset.preset;
+          pattern = structuredClone(presets[currentPreset]);
+          renderPattern();
+          persistCurrentBeat();
+        });
+      });
+      document.querySelector("#clear-button").addEventListener("click", () => {
+        tracks.forEach(({ id }) => { pattern[id] = Array(16).fill(0); });
+        currentPreset = "";
+        renderPattern();
+        persistCurrentBeat();
+        showStatus(t("cleared"));
+      });
+      document.querySelector("#random-button").addEventListener("click", () => {
+        pattern.kick = Array.from({ length: 16 }, (_, step) => step % 4 === 0 || (step % 2 === 0 && Math.random() < 0.18) ? 1 : 0);
+        pattern.snare = Array.from({ length: 16 }, (_, step) => step === 4 || step === 12 || (step % 4 !== 0 && Math.random() < 0.12) ? 1 : 0);
+        pattern.clap = Array.from({ length: 16 }, (_, step) => (step === 4 || step === 12) && Math.random() > 0.35 ? 1 : 0);
+        pattern.hat = Array.from({ length: 16 }, (_, step) => step % 2 === 0 ? (Math.random() > 0.2 ? 1 : 0) : (Math.random() > 0.68 ? 1 : 0));
+        currentPreset = "";
+        renderPattern();
+        persistCurrentBeat();
+        showStatus(t("randomDone"));
+      });
+      document.querySelector("#save-button").addEventListener("click", () => {
+        renderLibrary();
+        document.querySelector("#library-dialog").showModal();
+        document.querySelector("#groove-name").focus();
+      });
+      document.querySelector("#library-button").addEventListener("click", () => {
+        renderLibrary();
+        document.querySelector("#library-dialog").showModal();
+      });
+      document.querySelector("#close-library").addEventListener("click", () => document.querySelector("#library-dialog").close());
+      document.querySelector("#save-form").addEventListener("submit", (event) => {
+        event.preventDefault();
+        const name = document.querySelector("#groove-name").value.trim();
+        if (!name) return;
+        savedBeats.unshift({
+          id: window.crypto?.randomUUID?.() || `${Date.now()}-${Math.random().toString(36).slice(2)}`,
+          name,
+          pattern: structuredClone(pattern),
+          tempo: Number(document.querySelector("#tempo").value),
+          swing: Number(document.querySelector("#swing").value),
+          created: new Date().toISOString()
+        });
+        savedBeats = savedBeats.slice(0, 50);
+        if (persistLibrary()) {
+          document.querySelector("#groove-name").value = "";
+          renderLibrary();
+          showStatus(t("saved"));
+        }
+      });
+      document.querySelector("#share-button").addEventListener("click", async () => {
+        const url = new URL(location.href);
+        const encoded = btoa(JSON.stringify(currentProject())).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/g, "");
+        url.hash = `beat=${encoded}`;
+        try {
+          await navigator.clipboard.writeText(url.href);
+          showStatus(t("copied"));
+        } catch {
+          window.prompt(t("copyFailed"), url.href);
+        }
+      });
+      document.querySelector("#project-export-button").addEventListener("click", () => {
+        const bpm = document.querySelector("#tempo").value;
+        const blob = new Blob([JSON.stringify(currentProject(), null, 2)], { type: "application/json" });
+        downloadBlob(blob, `lahtha-beat-${bpm}bpm.json`);
+      });
+      document.querySelector("#project-import-button").addEventListener("click", () => {
+        document.querySelector("#project-file").click();
+      });
+      document.querySelector("#project-file").addEventListener("change", async (event) => {
+        const input = event.currentTarget;
+        const file = input.files?.[0];
+        if (!file) return;
+        try {
+          const project = JSON.parse(await file.text());
+          if (project.format && project.format !== "lahtha-beat") throw new Error("Unsupported beat format");
+          if (project.version && project.version > 1) throw new Error("Unsupported beat version");
+          applyProject(project);
+          showStatus(t("project-imported"));
+        } catch (error) {
+          console.error("Could not import beat:", error);
+          showStatus(t("project-import-failed"));
+        } finally {
+          input.value = "";
+        }
+      });
+      document.querySelector("#export-button").addEventListener("click", exportBeat);
+      document.addEventListener("keydown", (event) => {
+        if (event.code === "Space" && !["INPUT", "BUTTON"].includes(document.activeElement.tagName)) {
+          event.preventDefault();
+          setPlaying(!isPlaying);
+        }
+      });
+
+      document.querySelector("#tempo").dispatchEvent(new Event("input"));
+      document.querySelector("#swing").dispatchEvent(new Event("input"));
+      document.querySelector("#volume-value").textContent = document.querySelector("#volume").value;
+      renderPattern();
+      setLanguage(language);
+      isBootstrapping = false;
+      if ("serviceWorker" in navigator && window.isSecureContext && location.protocol !== "file:") {
+        navigator.serviceWorker.register("./sw.js").catch((error) => {
+          console.error("Offline support could not be enabled:", error);
+        });
+      }
+    })();
+  </script>
+</body>
+</html>
